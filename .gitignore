@@ -1,0 +1,57 @@
+# Local review documents and working copies
+*.docx
+*.doc
+*.pdf
+~$*
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+.secrets/
+
+# Python environments and caches
+.venv/
+venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Datasets, downloaded sources and experiment artifacts
+/data/raw/
+/data/processed/
+/vendor/
+/runs/
+/checkpoints/
+*.pt
+*.pth
+*.onnx
+*.zip
+
+# Native and firmware builds
+build/
+cmake-build-*/
+dist/
+*.o
+*.obj
+*.elf
+*.hex
+*.map
+*.exe
+
+# Machine-specific files
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
