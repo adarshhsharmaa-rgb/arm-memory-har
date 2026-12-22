@@ -1,4 +1,19 @@
 # Local review documents and working copies
+/private/
+/plan/
+/plans/
+/paper/
+/research/
+/reports/
+/slides/
+/STATUS.md
+/START_HERE.md
+/configs/protocol.json
+PLAN.md
+PLAN.html
+*handoff*
+*[Rr]eview*1*
+*.pptx
 *.docx
 *.doc
 *.pdf
