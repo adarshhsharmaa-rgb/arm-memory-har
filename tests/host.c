@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "har.h"
+#include "lease.h"
 
 static _Alignas(16) int8_t arena[HAR_POOL + 32];
 static uint8_t blob[10241], record[24576];
@@ -71,11 +72,21 @@ static void check(HarModel *m, HarSchedule schedule) {
     for (unsigned i = 0; i < sizeof arena; ++i) assert(arena[i] == 0x55);
     memset(hits, 0, sizeof hits);
     assert(har_run(m,schedule,x,HAR_INPUT,work,n+(example%2),&r) == HAR_OK);
-    for (unsigned i = 0; i < 9; ++i) assert(hits[i] == lengths[i]);
+    for (unsigned i = 0; i < 9; ++i) {
+        unsigned wanted = lengths[i];
+        if (schedule == HAR_RECOMPUTE && (i == DW1 || i == PW1)) wanted = 317 * (wanted / 128);
+        assert(hits[i] == wanted);
+    }
     assert(r.used == n);
     unsigned a = m->a, b = m->b;
     unsigned macs = 128*(30+6*a) + 64*(5*a+a*b+3*b+b*b) + 32*b + 192;
+    if (schedule == HAR_RECOMPUTE) macs += 189 * (30 + 6 * a);
     assert(macs == r.macs);
+    const unsigned sizes[4][4] = {
+        {2048, 192, 160, 144}, {4096, 288, 240, 192},
+        {6144, 384, 320, 224}, {8192, 544, 448, 320}
+    };
+    assert(n == sizes[a / 8 - 1][schedule]);
     int label = 0;
     for (int k = 0; k < 6; ++k) {
         assert(r.logits[k] == logit(k));
@@ -84,6 +95,46 @@ static void check(HarModel *m, HarSchedule schedule) {
     assert(r.label == label);
     for (unsigned i = 0; i < sizeof arena; ++i)
         if (i < 16 || i >= n + 16) assert(arena[i] == 0x55);
+}
+
+static void safety(HarModel *m) {
+    static HarPool pool;
+    har_init(&pool);
+    HarLease lease, other;
+    HarSchedule s;
+    HarResult r;
+    unsigned compact = har_required(m, HAR_COMPACT), low = har_required(m, HAR_RECOMPUTE);
+    const unsigned limits[] = {0, low - 1, low, low + 1, compact - 1, compact, compact + 1};
+    for (unsigned k = 0; k < sizeof limits / sizeof limits[0]; ++k) {
+        unsigned grant = limits[k];
+        assert(har_claim(&pool, 1, grant + 15, &lease) == HAR_OK);
+        assert(lease.start == 16 && lease.size == grant);
+        assert(har_claim(&pool, 0, 0, &other) == HAR_BUSY);
+        other = lease;
+        other.size++;
+        assert(har_release(&other) == HAR_BAD_INPUT);
+        other = lease;
+        uint32_t prior = har_checksum(pool.bytes, HAR_POOL);
+        HarStatus status = har_adaptive(m, &lease, (int8_t *)record, HAR_INPUT, &s, &r);
+        if (grant < low) {
+            assert(status == HAR_NO_FIT && r.label == -1);
+            assert(prior == har_checksum(pool.bytes, HAR_POOL));
+        } else {
+            assert(status == HAR_OK && s == (grant < compact ? HAR_RECOMPUTE : HAR_COMPACT));
+        }
+        assert(har_release(&lease) == HAR_OK);
+        assert(har_validate(&other) == HAR_BAD_INPUT);
+        assert(har_claim(&pool, 1, grant + 15, &lease) == HAR_OK);
+        assert(har_release(&other) == HAR_BAD_INPUT);
+        assert(har_release(&lease) == HAR_OK);
+    }
+    assert(har_claim(&pool, 0, 256, &lease) == HAR_OK);
+    pool.bytes[256] ^= 1;
+    assert(har_release(&lease) == HAR_GUARD_FAIL);
+    assert(har_claim(&pool, 0, 256, &lease) == HAR_GUARD_FAIL);
+    har_init(&pool);
+    pool.after[3] = 7;
+    assert(har_claim(&pool, 0, 0, &lease) == HAR_GUARD_FAIL);
 }
 
 int main(int argc, char **argv) {
@@ -107,7 +158,8 @@ int main(int argc, char **argv) {
         size_t got = fread(record, 1, stride, f);
         if (!got && feof(f)) break;
         assert(got == stride);
-        check(&m, HAR_TWO_BUFFER);
+        if (!example) safety(&m);
+        for (HarSchedule s = HAR_TWO_BUFFER; s <= HAR_RECOMPUTE; ++s) check(&m, s);
     }
     assert(example && fclose(f) == 0);
     printf("host PASS A=%u B=%u windows=%u model=%zu bytes\n",m.a,m.b,example,n);

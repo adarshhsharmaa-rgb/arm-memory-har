@@ -75,6 +75,21 @@ The host harness checks each intermediate integer and all final scores against t
 
 `firmware/format.c` checks the packed file before any inference. `firmware/inference.c` uses one caller-provided aligned workspace. The two-buffer reference alternates between equally sized arrays. The linker limits the application to 128 KiB of flash, 128 KiB of RAM and a 10 KiB model region. There is no heap. Results in QEMU demonstrate functional parity. Board timing, current and energy need physical measurements.
 
+## How much temporary RAM does one window need?
+
+| Model | Two buffers | Stream | Compact | Recompute | MACs for compact → recompute |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| XS | 2,048 B | 192 B | 160 B | 144 B | 40,896 → 55,638 |
+| S | 4,096 B | 288 B | 240 B | 192 B | 88,256 → 112,070 |
+| M | 6,144 B | 384 B | 320 B | 224 B | 152,000 → 184,886 |
+| L | 8,192 B | 544 B | 448 B | 320 B | 295,360 → 337,318 |
+
+Each row runs the same weights and produces identical scores. Stream retains the last five intermediate rows and three skip rows. Compact also stores each sum in two bytes because 64 × 127 fits. Recompute keeps five six-channel rows and regenerates the next layer as necessary. That saves space but calculates 189 extra rows. MACs count convolutions and linear layers, including padding positions.
+
+For example, M uses compact at 320 bytes and recomputes at 256 bytes. Below 224 bytes M cannot run. A caller can select a narrower network if one is stored. The lease in `firmware/lease.c` grants a single aligned span and rejects a simultaneous request. Diagnostic builds checksum all bytes outside the lease. A damaged guard locks the pool.
+
+These are workspace sizes within the shared 16 KiB pool. A board still needs the pool, input, stack, guards and other state. Using less temporary storage leaves more of the pool available to another task.
+
 ## Sources
 
 - Base study: R. Groh et al., [EdgeVolution](https://doi.org/10.1038/s44172-026-00708-2). This project adapts its hardware-constrained model selection question to varying memory availability during inference.

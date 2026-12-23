@@ -13,17 +13,21 @@ int application(void) {
     HarResult result;
     for (unsigned i = 0; i < CASES; ++i) {
         for (unsigned j = 0; j < HAR_INPUT; ++j) input[j] = windows[i][j];
-        if (har_run(&model, HAR_TWO_BUFFER, input, sizeof input, pool + 64, HAR_POOL, &result))
-            return 4;
-        for (unsigned k = 0; k < HAR_CLASSES; ++k)
-            if (result.logits[k] != expected[i][k]) return 5;
-        for (unsigned j = 0; j < sizeof pool; ++j)
-            if ((j < 64 || j >= 64 + result.used) && pool[j] != 42) return 6;
+        for (HarSchedule s = HAR_TWO_BUFFER; s <= HAR_RECOMPUTE; ++s) {
+            unsigned n = har_required(&model, s);
+            if (har_run(&model, s, input, sizeof input, pool + 64, n, &result)) return 4;
+            for (unsigned k = 0; k < HAR_CLASSES; ++k)
+                if (result.logits[k] != expected[i][k]) return 5;
+            for (unsigned j = 0; j < sizeof pool; ++j) {
+                if ((j < 64 || j >= 64 + n) && pool[j] != 42) return 6;
+                pool[j] = 42;
+            }
+        }
     }
     if (!stack_safe()) return 7;
     report("ARM PASS windows="); number(CASES);
     report(" model="); number(sizeof har_model);
-    report(" scratch="); number(result.used);
+    report(" schedules=4 recompute_scratch="); number(result.used);
     report(" macs="); number(result.macs);
     report(" untouched_stack="); number(stack_free());
     report("\n");

@@ -1,7 +1,7 @@
 # Native tests and a freestanding ARMv7E-M binary, from the same C sources.
 MODEL ?= build/fixtures/XS-I8
 CASES ?= 4
-CORE := firmware/format.c firmware/inference.c
+CORE := firmware/format.c firmware/inference.c firmware/lease.c
 START := firmware/startup.c firmware/qemu.c
 WARN := -std=c11 -Wall -Wextra -Werror -Ifirmware
 SAN := -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie
@@ -15,8 +15,8 @@ QEMU := qemu-system-arm -M mps2-an386 -cpu cortex-m4 -nographic -monitor none -s
 build:
 	mkdir -p build
 
-build/host: tests/host.c $(CORE) firmware/har.h | build
-	$(CC) $(WARN) -pedantic $(SAN) -DHAR_TRACE $(CORE) tests/host.c -o $@
+build/host: tests/host.c $(CORE) firmware/har.h firmware/lease.h | build
+	$(CC) $(WARN) -pedantic $(SAN) -DHAR_TRACE -DHAR_DIAGNOSTIC $(CORE) tests/host.c -o $@
 
 host-test: build/host
 	build/host "$(MODEL)/model.bin" "$(MODEL)/vectors.bin"
