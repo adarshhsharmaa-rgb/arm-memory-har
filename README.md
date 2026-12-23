@@ -90,6 +90,16 @@ For example, M uses compact at 320 bytes and recomputes at 256 bytes. Below 224 
 
 These are workspace sizes within the shared 16 KiB pool. A board still needs the pool, input, stack, guards and other state. Using less temporary storage leaves more of the pool available to another task.
 
+## Simulate a competing sensor logger
+
+```sh
+uv run python -m armhar.logger
+```
+
+This software experiment needs no model or labels. A simulated logger receives one 16-byte record every 20 ms. When enabled, the serial link starts sending up to 12 records every 100 ms. Each record occupies its slot until transmission completes. The FIFO grows down from the top of the pool in 256-byte pages. The classifier can use the contiguous space left at the bottom.
+
+The simulator holds off transmissions for 0, 12, 19 or 20 seconds each minute. It runs five starting phases per condition, discards the first minute and samples 1,024 grants per phase, one every 1.28 s. Each trace in `runs/logger` records arrivals, queue occupancy, in-flight frames, grants and sequence-checked deliveries. The manifest also reports delay and total bytes moved during compaction. Copy time, interrupt jitter and processor contention are unmeasured. These traces describe an engineered load and cannot establish how often a wearable runs short of memory.
+
 ## Sources
 
 - Base study: R. Groh et al., [EdgeVolution](https://doi.org/10.1038/s44172-026-00708-2). This project adapts its hardware-constrained model selection question to varying memory availability during inference.

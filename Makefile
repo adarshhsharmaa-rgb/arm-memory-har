@@ -1,4 +1,5 @@
 # Native tests and a freestanding ARMv7E-M binary, from the same C sources.
+PYTHON ?= python3
 MODEL ?= build/fixtures/XS-I8
 CASES ?= 4
 CORE := firmware/format.c firmware/inference.c firmware/lease.c
@@ -31,3 +32,7 @@ arm-smoke: | build
 
 qemu-smoke: arm-smoke
 	timeout 30 $(QEMU) -kernel build/smoke.elf
+
+.PHONY: simulate-logger
+simulate-logger:
+	PYTHONPATH=src $(PYTHON) -m armhar.logger
