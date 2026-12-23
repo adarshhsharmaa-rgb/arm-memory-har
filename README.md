@@ -23,6 +23,20 @@ Each window contains 128 time steps at 50 Hz. At each step we use three axes of 
 
 The other nine participants remain outside development. Their 2,947 windows are checked for structure and split integrity, then discarded by the preparation command. No test scores are computed.
 
+## Train a classifier
+
+```sh
+uv run armhar overfit
+uv run armhar train --width XS --seed 17 --smoke
+uv run armhar train --width XS --seed 17
+```
+
+The first command checks whether learning works on 32 windows and discards the weights. The second exercises one epoch and checkpoint export in `runs/smoke/`. Only the third performs normal training, under `runs/development/`. Each invocation receives a fresh attempt folder. Inspect `history.json` for class recall and per-person scores, `best.pt` for the selected weights and `complete.json` for their checksum. Use only checkpoints you created or trust.
+
+The network scans time separately on each axis, mixes channels, halves the time resolution, adds a residual connection and averages the 64 output positions. Its final six numbers are class scores. The largest score picks the activity. The four widths (XS, S, M, L) use the same operations with different numbers of channels.
+
+Checkpoint selection averages F1 over the activities each participant performed, then averages those participant scores. Rejected windows count as missed predictions. A development score helps select a model and does not estimate performance on unseen test subjects.
+
 ## Sources
 
 - Base study: R. Groh et al., [EdgeVolution](https://doi.org/10.1038/s44172-026-00708-2). This project adapts its hardware-constrained model selection question to varying memory availability during inference.

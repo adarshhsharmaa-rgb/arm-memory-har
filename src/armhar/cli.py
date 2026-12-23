@@ -26,7 +26,28 @@ def parser():
     p.add_argument("--dataset", choices=["uci"], default="uci")
     p.add_argument("--config", type=Path, help="Optional extra split and hash checks")
     p.set_defaults(run=prepare)
+    p = commands.add_parser("overfit", help="Check that XS can memorize one small batch")
+    p.add_argument("--seed", type=int, default=17)
+    p.set_defaults(run=diagnose)
+    p = commands.add_parser("train", help="Train one floating-point network")
+    p.add_argument("--dataset", choices=["uci"], default="uci")
+    p.add_argument("--width", choices=["XS", "S", "M", "L"], default="XS")
+    p.add_argument("--seed", type=int, default=17)
+    p.add_argument("--smoke", action="store_true", help="One diagnostic epoch on 32 windows")
+    p.set_defaults(run=fit_model)
     return root
+
+
+def diagnose(args):
+    from .training import overfit
+
+    return overfit(args.seed)
+
+
+def fit_model(args):
+    from .training import train
+
+    return train(args.width, args.seed, args.smoke)
 
 
 def main():
