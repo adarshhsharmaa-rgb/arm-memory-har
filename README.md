@@ -111,6 +111,19 @@ The first invocation runs a single pilot. The second fills in the remaining widt
 
 Direct post-training quantization (PTQ) compresses weights once. Quantization-aware training (QAT) lets the network adapt to rounding for up to 20 more epochs using the original scales. A rounded number has a zero derivative almost everywhere, so the training pass uses a straight-through gradient inside the clipping range. The integer engine chooses the best epoch on the stop group. Check `profile.json` for the measured changes, including saturation and disagreement with floating point.
 
+## Compare decisions on the development participants
+
+```sh
+uv run python -m armhar.logger
+uv run armhar compare --seeds 17
+```
+
+Run the grid first for every requested seed. Omit the seed option to run all three. For one seed there are twelve weight sets. Choosing up to three, with at most one precision per width, gives 12 singletons, 54 pairs and 108 triples. The search checks the complete model storage estimate, full coverage on the five development traces and a mean cap of 185,000 MACs per request. Equal scores prefer less work and then smaller estimated banks. Confirm final occupancy with the linker.
+
+The selector counts how often each sensor falls in each of sixteen value ranges. It summarizes their spread with entropy and chooses thresholds using only the fit group. To score each route participant it learns per-model success rates from the other three participants. Sparse groups are pulled toward the overall success rate. Eight penalties trade that rate against the cost of computation. A lookup table stores the winning model and execution schedule for each memory interval and entropy group.
+
+`runs/comparison/<seed>/results.json` reports out-of-fold (OOF) scores used for selection, refitted tables used for replay, infeasible methods and the effect of allowing the fixed model 0–512 additional contiguous bytes. The route group is used for model selection. Results remain exploratory. The official test group stays outside this workflow.
+
 ## Sources
 
 - Base study: R. Groh et al., [EdgeVolution](https://doi.org/10.1038/s44172-026-00708-2). This project adapts its hardware-constrained model selection question to varying memory availability during inference.

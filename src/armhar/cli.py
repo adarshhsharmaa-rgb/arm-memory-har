@@ -49,7 +49,16 @@ def parser():
         "--widths", nargs="+", choices=["XS", "S", "M", "L"], default=["XS", "S", "M", "L"]
     )
     p.set_defaults(run=grid)
+    p = commands.add_parser("compare", help="Select policies using the route participants")
+    p.add_argument("--seeds", type=int, nargs="+", choices=[17, 43, 97], default=[17, 43, 97])
+    p.set_defaults(run=compare)
     return root
+
+
+def compare(args):
+    from .experiment import compare
+
+    return {str(seed): compare(seed) for seed in args.seeds}
 
 
 def grid(args):

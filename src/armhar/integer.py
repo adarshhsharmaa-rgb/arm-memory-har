@@ -4,13 +4,15 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from . import spec
 from .data import round_away
-from .model import LAYERS
+from .spec import LAYERS
+
+MASKS = spec.MASKS
 
 SCALE = 6 / 127
 UNIT = 1 << 24
 ELIGIBLE = ("pw2", "rpw", "fc1")
-MASKS = {"I8": (8, 8, 8), "MIX": (4, 6, 8), "LOW": (4, 4, 4)}
 
 
 @dataclass(frozen=True)

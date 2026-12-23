@@ -1,6 +1,6 @@
 """Workspace offsets and arithmetic counts for one prepared window."""
 
-from .model import WIDTHS
+from .spec import WIDTHS
 
 SCHEDULES = ("two_buffer", "stream", "compact", "recompute")
 

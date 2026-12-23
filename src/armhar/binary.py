@@ -6,7 +6,7 @@ import numpy as np
 
 from .integer import Layer
 from .layout import align
-from .model import LAYERS, WIDTHS
+from .spec import LAYERS, WIDTHS
 
 HEADER = struct.Struct("<4sBBBBII")
 DESCRIPTOR = struct.Struct("<IIIBBBB")

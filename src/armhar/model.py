@@ -7,8 +7,7 @@ from torch import nn
 from torch.nn import functional as F
 from torch.nn.utils import fuse_conv_bn_eval
 
-WIDTHS = {"XS": (8, 16), "S": (16, 24), "M": (24, 32), "L": (32, 48)}
-LAYERS = ("dw1", "pw1", "dw2", "pw2", "rdw", "rpw", "fc1", "out")
+from .spec import LAYERS, WIDTHS
 
 
 def conv(cin, cout, kernel=1, groups=1, stride=1, padding=0):
