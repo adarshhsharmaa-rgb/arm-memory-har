@@ -36,3 +36,7 @@ qemu-smoke: arm-smoke
 .PHONY: simulate-logger
 simulate-logger:
 	PYTHONPATH=src $(PYTHON) -m armhar.logger
+
+.PHONY: train-grid export-grid
+train-grid export-grid:
+	$(PYTHON) -m armhar.cli grid

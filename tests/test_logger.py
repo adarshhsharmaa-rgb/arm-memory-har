@@ -16,7 +16,7 @@ def test_logger_conserves_records(pause):
         assert all(r["grant"] == 16128 for r in trace["rows"])
     if pause == 20:
         assert min(r["grant"] for r in trace["rows"][:128]) == 512
-        assert [r["step"] for r in trace["rows"] if r["grant"] == 256][0] == 135
+        assert next(r["step"] for r in trace["rows"] if r["grant"] == 256) == 135
         assert trace["bytes_moved"] > 0
 
 

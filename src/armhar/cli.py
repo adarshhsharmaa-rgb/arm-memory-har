@@ -41,11 +41,28 @@ def parser():
     p.add_argument("--smoke", action="store_true")
     p.add_argument("--mask", choices=["I8", "LOW", "MIX"], default="I8")
     p.add_argument("--dataset", choices=["uci"], default="uci")
+    p.add_argument("--qat", action="store_true", help="Fine-tune an existing direct export")
     p.set_defaults(run=export_weights)
+    p = commands.add_parser("grid", help="Train and export missing full development models")
+    p.add_argument("--seeds", nargs="+", type=int, choices=[17, 43, 97], default=[17, 43, 97])
+    p.add_argument(
+        "--widths", nargs="+", choices=["XS", "S", "M", "L"], default=["XS", "S", "M", "L"]
+    )
+    p.set_defaults(run=grid)
     return root
 
 
+def grid(args):
+    from .grid import run
+
+    return run(args.seeds, args.widths)
+
+
 def export_weights(args):
+    if args.qat:
+        from .qat import fine_tune
+
+        return fine_tune(args.width, args.seed, args.mask, args.smoke)
     from .export import convert
 
     return convert(args.width, args.seed, args.mask, args.smoke)

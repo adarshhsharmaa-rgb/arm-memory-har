@@ -100,6 +100,17 @@ This software experiment needs no model or labels. A simulated logger receives o
 
 The simulator holds off transmissions for 0, 12, 19 or 20 seconds each minute. It runs five starting phases per condition, discards the first minute and samples 1,024 grants per phase, one every 1.28 s. Each trace in `runs/logger` records arrivals, queue occupancy, in-flight frames, grants and sequence-checked deliveries. The manifest also reports delay and total bytes moved during compaction. Copy time, interrupt jitter and processor contention are unmeasured. These traces describe an engineered load and cannot establish how often a wearable runs short of memory.
 
+## Train the development grid
+
+```sh
+uv run armhar grid --seeds 17 --widths XS
+uv run armhar grid
+```
+
+The first invocation runs a single pilot. The second fills in the remaining widths and random seeds (17, 43, 97). A complete run creates 12 floating-point fits, 36 direct exports and 36 quantization-aware fine-tunes. Rerunning checks the fingerprints of completed stages and starts a fresh attempt for any incomplete stage. One ledger per width and seed is saved under `runs/development`. Keep this directory when resuming. The command also fits majority and logistic regression baselines for the stop group.
+
+Direct post-training quantization (PTQ) compresses weights once. Quantization-aware training (QAT) lets the network adapt to rounding for up to 20 more epochs using the original scales. A rounded number has a zero derivative almost everywhere, so the training pass uses a straight-through gradient inside the clipping range. The integer engine chooses the best epoch on the stop group. Check `profile.json` for the measured changes, including saturation and disagreement with floating point.
+
 ## Sources
 
 - Base study: R. Groh et al., [EdgeVolution](https://doi.org/10.1038/s44172-026-00708-2). This project adapts its hardware-constrained model selection question to varying memory availability during inference.
