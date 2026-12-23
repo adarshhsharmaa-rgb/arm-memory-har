@@ -50,6 +50,31 @@ Each attempt has a `profile.json` with offsets, scratch estimates, stop scores a
 
 A score is an integer in units of 1/256. Other activations use units of 6/127. Multiply in a wide integer, add the residual in the same units before rounding, round halves away from zero and clamp. The exporter reloads the exact bytes it wrote and saves input windows, expected layer tensors and scores in `vectors.npz` and `vectors.bin` for independent C checks. All generated data stays local.
 
+## Run C on a host and an emulated Cortex-M4
+
+Generate the local sample files on the Python side. These examples use random weights and artificial inputs so they can run without a UCI download.
+
+```sh
+uv run python tools/fixture.py
+```
+
+Run the following in Linux or Ubuntu under WSL from the repository root. The build uses GNU Make, GCC with AddressSanitizer and UndefinedBehaviorSanitizer, Python 3, the GNU Arm Embedded toolchain and QEMU with the MPS2 AN386 machine.
+
+```sh
+make host-all
+make qemu-smoke MODEL=build/fixtures/M-MIX CASES=16
+```
+
+For trained weights set `MODEL` to the attempt folder printed by the export command.
+
+```sh
+make host-test qemu-smoke MODEL=runs/smoke/XS-17/ptq-I8/attempt-0001 CASES=128
+```
+
+The host harness checks each intermediate integer and all final scores against the exported records. The ARM smoke build embeds the requested cases and checks every score after boot. Its map includes the test examples, so measure a deployment separately. Only run a trusted image with semihosting enabled.
+
+`firmware/format.c` checks the packed file before any inference. `firmware/inference.c` uses one caller-provided aligned workspace. The two-buffer reference alternates between equally sized arrays. The linker limits the application to 128 KiB of flash, 128 KiB of RAM and a 10 KiB model region. There is no heap. Results in QEMU demonstrate functional parity. Board timing, current and energy need physical measurements.
+
 ## Sources
 
 - Base study: R. Groh et al., [EdgeVolution](https://doi.org/10.1038/s44172-026-00708-2). This project adapts its hardware-constrained model selection question to varying memory availability during inference.
