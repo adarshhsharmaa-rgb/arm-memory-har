@@ -52,7 +52,18 @@ def parser():
     p = commands.add_parser("compare", help="Select policies using the route participants")
     p.add_argument("--seeds", type=int, nargs="+", choices=[17, 43, 97], default=[17, 43, 97])
     p.set_defaults(run=compare)
+    p = commands.add_parser("package", help="Create firmware banks and replay records")
+    p.add_argument("--seeds", nargs="+", type=int, choices=[17, 43, 97], default=[17, 43, 97])
+    p.set_defaults(run=package)
     return root
+
+
+def package(args):
+    from .deploy import package
+
+    return {
+        f"{s}-{m}": package(s, m)["bytes"] for s in args.seeds for m in ("fixed", "memory", "joint")
+    }
 
 
 def compare(args):

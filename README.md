@@ -124,6 +124,26 @@ The selector counts how often each sensor falls in each of sixteen value ranges.
 
 `runs/comparison/<seed>/results.json` reports out-of-fold (OOF) scores used for selection, refitted tables used for replay, infeasible methods and the effect of allowing the fixed model 0–512 additional contiguous bytes. The route group is used for model selection. Results remain exploratory. The official test group stays outside this workflow.
 
+## Link a policy and check its decisions
+
+```sh
+uv run armhar package --seeds 17
+```
+
+Then run the following in Ubuntu. The default bank is `runs/comparison/17/joint`. Set `BANK=runs/comparison/17/memory` to check another bank or `BANK=build/test-bank` for the synthetic two-model diagnostic.
+
+```sh
+make dispatch
+make stress
+make qemu-replay CASES=128 STEPS=10000
+make application
+python3 tools/verify_native.py 17
+```
+
+The host replays the route group on five traces and checks 128 additional boundary requests first. The stress target adds 100,000 randomized allocation, contention and selection checks. QEMU cycles through a bounded set of examples until it completes the requested number of successful calls. It also checks explicit refusals. The verification script runs the four schedules independently on 128 fit windows per trained profile.
+
+`build/application.elf` and `build/application.bin` target the emulated MPS2 AN386 memory map. The application omits test records and semihosting. Its debugger mailbox accepts a prepared window and a byte grant. Wait for ready to equal 1 and request to equal done, write the 768 input bytes and grant, then increment request. Read the decision when done catches up. The map charges both the mailbox and the private copy of its input. This is a debugger interface. A physical board requires its own startup, peripheral and capture port.
+
 ## Sources
 
 - Base study: R. Groh et al., [EdgeVolution](https://doi.org/10.1038/s44172-026-00708-2). This project adapts its hardware-constrained model selection question to varying memory availability during inference.

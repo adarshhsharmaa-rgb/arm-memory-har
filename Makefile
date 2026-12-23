@@ -40,3 +40,30 @@ simulate-logger:
 .PHONY: train-grid export-grid
 train-grid export-grid:
 	$(PYTHON) -m armhar.cli grid
+
+BANK ?= runs/comparison/17/joint
+DEPLOY := $(CORE) firmware/bank.c
+STEPS ?= 128
+
+.PHONY: dispatch stress qemu-replay
+build/dispatch: $(DEPLOY) firmware/bank.h firmware/har.h firmware/lease.h tests/dispatch.c | build
+	$(CC) $(WARN) -pedantic $(SAN) -DHAR_DIAGNOSTIC $(DEPLOY) tests/dispatch.c -o $@
+
+dispatch: build/dispatch
+	build/dispatch "$(BANK)/bank.bin" "$(BANK)/cases.bin"
+
+stress: build/dispatch
+	build/dispatch "$(BANK)/bank.bin" "$(BANK)/cases.bin" stress
+
+qemu-replay: | build
+	python3 tools/embed.py "$(BANK)" build $(CASES)
+	$(ARM) $(CFLAGS_ARM) -Ibuild -DSTEPS=$(STEPS) $(DEPLOY) $(START) firmware/replay.c $(LINK) -Wl,-Map=build/replay.map -lgcc -o build/replay.elf
+	arm-none-eabi-size build/replay.elf
+	timeout 300 $(QEMU) -kernel build/replay.elf
+
+.PHONY: application
+application: | build
+	python3 tools/embed.py "$(BANK)" build 2
+	$(ARM) $(CFLAGS_ARM) -Ibuild $(DEPLOY) firmware/startup.c firmware/service.c $(LINK) -Wl,-Map=build/application.map -lgcc -o build/application.elf
+	arm-none-eabi-size -A build/application.elf
+	arm-none-eabi-objcopy -O binary build/application.elf build/application.bin
