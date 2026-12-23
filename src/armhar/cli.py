@@ -35,7 +35,20 @@ def parser():
     p.add_argument("--seed", type=int, default=17)
     p.add_argument("--smoke", action="store_true", help="One diagnostic epoch on 32 windows")
     p.set_defaults(run=fit_model)
+    p = commands.add_parser("export", help="Pack a trained network for the firmware")
+    p.add_argument("--width", choices=["XS", "S", "M", "L"], default="XS")
+    p.add_argument("--seed", type=int, default=17)
+    p.add_argument("--smoke", action="store_true")
+    p.add_argument("--mask", choices=["I8", "LOW", "MIX"], default="I8")
+    p.add_argument("--dataset", choices=["uci"], default="uci")
+    p.set_defaults(run=export_weights)
     return root
+
+
+def export_weights(args):
+    from .export import convert
+
+    return convert(args.width, args.seed, args.mask, args.smoke)
 
 
 def diagnose(args):

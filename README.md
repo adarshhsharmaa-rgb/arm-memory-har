@@ -37,6 +37,19 @@ The network scans time separately on each axis, mixes channels, halves the time 
 
 Checkpoint selection averages F1 over the activities each participant performed, then averages those participant scores. Rejected windows count as missed predictions. A development score helps select a model and does not estimate performance on unseen test subjects.
 
+## Pack weights
+
+```sh
+uv run armhar export --width XS --seed 17 --smoke --mask I8
+uv run armhar export --width XS --seed 17 --smoke --mask MIX
+```
+
+Omit `--smoke` to use a full run. The exporter checks the checkpoint and dataset fingerprints. It combines each convolution with its batch normalization, then represents each output channel's weights with a separate scale. I8 uses eight bits everywhere. LOW uses four bits at pw2, rpw and fc1. MIX ranks those three layers by the entropy of their activations on fit windows, then gives them four, six and eight bits in ascending order. This is a proposed assignment rule. Its accuracy needs to be measured.
+
+Each attempt has a `profile.json` with offsets, scratch estimates, stop scores and saturation counts. `model.bin` contains a 16-byte header, eight 16-byte descriptors and aligned arrays of packed weights, signed biases and scaling multipliers. Signed weights occupy consecutive low bits first. A 32-bit FNV-1a checksum catches accidental changes to the payload. Only use trusted models.
+
+A score is an integer in units of 1/256. Other activations use units of 6/127. Multiply in a wide integer, add the residual in the same units before rounding, round halves away from zero and clamp. The exporter reloads the exact bytes it wrote and saves input windows, expected layer tensors and scores in `vectors.npz` and `vectors.bin` for independent C checks. All generated data stays local.
+
 ## Sources
 
 - Base study: R. Groh et al., [EdgeVolution](https://doi.org/10.1038/s44172-026-00708-2). This project adapts its hardware-constrained model selection question to varying memory availability during inference.
