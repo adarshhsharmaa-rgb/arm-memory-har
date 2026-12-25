@@ -144,6 +144,30 @@ The host replays the route group on five traces and checks 128 additional bounda
 
 `build/application.elf` and `build/application.bin` target the emulated MPS2 AN386 memory map. The application omits test records and semihosting. Its debugger mailbox accepts a prepared window and a byte grant. Wait for ready to equal 1 and request to equal done, write the 768 input bytes and grant, then increment request. Read the decision when done catches up. The map charges both the mailbox and the private copy of its input. This is a debugger interface. A physical board requires its own startup, peripheral and capture port.
 
+## Open the local replay
+
+Double-click `tools/replay.cmd` on Windows. From a terminal on other systems, run `uv run streamlit run app/replay.py --server.address 127.0.0.1`. The app needs a completed comparison and package for at least one seed. All sensor windows and predictions are read locally.
+
+The dashboard and exports use the following activity names. The model keeps the original UCI class order.
+
+| Model index | Activity | Category |
+| ---: | --- | --- |
+| 0 | Level Walking | Locomotion |
+| 1 | Stair Ascent | Locomotion |
+| 2 | Stair Descent | Locomotion |
+| 3 | Seated Posture | Static posture |
+| 4 | Standing Posture | Static posture |
+| 5 | Recumbent Posture | Static posture |
+
+Recumbent Posture covers lying down in any orientation. The confusion matrix uses a separate **Rejected** column for requests that exceed the available memory. The CSV records these as `NO_FIT`.
+
+1. Pick a participant and press **Play participant windows**. Each step advances 64 samples. The two plots show the same interval of acceleration and rotation.
+2. Choose **Manual**. Try zero bytes to see a refusal. Compare one byte below a listed threshold with the exact threshold to see when a choice becomes safe.
+3. Choose **Logger** for the simulated queue, **Burst** for a controlled stress pattern or **Steady** for the full pool. The fixed comparator receives the same grants.
+4. Use the tabs for the confusion matrix, memory offsets, development selection scores and CSV or JSON downloads. Live controls query cached integer predictions with the refitted rule. The development comparison tab shows out-of-fold selection scores across all four participants.
+
+After all three seeds are packaged, `uv run python tools/results.py` writes a local development table and a list of profiles whose fingerprints match host and ARM verification records. Keep these results separate from physical board measurements.
+
 ## Sources
 
 - Base study: R. Groh et al., [EdgeVolution](https://doi.org/10.1038/s44172-026-00708-2). This project adapts its hardware-constrained model selection question to varying memory availability during inference.
